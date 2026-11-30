@@ -1,10 +1,8 @@
 # Provider
 
-[文档目录](../%E4%BB%8B%E7%BB%8D.md)
+[文档目录](../%E4%BB%8B%E7%BB%8D.md) · 包 `top.yzljc.atricore` · [源码](https://github.com/Atri-DevTeam/AtriBot/blob/2e7af1319c8d54012c6c036c7bab18c0bcfb1031/atri-core/src/main/java/top/yzljc/atricore/AtriProvider.java)
 
-`AtriProvider` 是运行服务的抽象基类，提供框架服务访问和业务扩展方法
-
-包名：`top.yzljc.atricore` · [源码](https://github.com/Atri-DevTeam/AtriBot/blob/374f125c76234cfaaea0e5b547dceb0855a24cbf/atri-core/src/main/java/top/yzljc/atricore/AtriProvider.java)
+`AtriProvider` 是整个框架的启动入口和服务总管。你的项目继承它，用它启动平台、拿内置服务，并按需重写扩展点来接入自己的账号权限和日志系统。
 
 ## 生命周期
 
@@ -14,78 +12,66 @@ application.getServer().get("/health", ctx -> ctx.result("ok"));
 application.start();
 ```
 
-`application` 为运行服务创建的 Provider 实现，完整入口见 [快速开始](%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B.md)
-
-### initialize
+### `initialize()`
 
 ```java
 void initialize()
 void initialize(Consumer<JavalinConfig> configure)
 ```
 
-注册当前实例，加载指令声明，注册指令监听器，创建 HTTP 服务及已启用的 QQ 基础服务，尚不监听端口或连接平台
+注册当前 Provider 实例、加载指令配置、挂好指令监听器，并创建 Javalin 和 QQ 基础服务（此时尚未绑定端口或连平台）。
 
-| 参数 | 类型 | 说明 |
-| --- | --- | --- |
-| `configure` | `Consumer<JavalinConfig>` | Javalin 创建配置，用于静态资源、CORS、请求日志等，不得为 null |
+- 传入 `configure`（不能为 `null`）可自定义 Javalin 的静态目录、CORS、请求日志等。
+- 每个实例只能初始化一次；重复初始化、实例已关闭或进程里已有其他 Provider 在跑时，会抛 `IllegalStateException`。
 
-无参重载使用默认 HTTP 配置，初始化仅允许执行一次
-
-异常：重复初始化、实例已关闭或其他 Provider 正在使用时抛出 `IllegalStateException`，初始化失败会释放已创建的资源
-
-### start
+### `start()`
 
 ```java
 void start()
 ```
 
-获取 QQ 机器人资料，启动 HTTP 服务及已启用的平台连接，未调用 `initialize()` 时先按默认配置初始化
+拉取 QQ 机器人资料、启动 HTTP 服务并连接已启用的平台。如果前面没调过 `initialize()`，会自动按默认配置初始化。
 
-重复调用不重复启动，已关闭或同步启动步骤失败时抛出 `IllegalStateException`，失败时释放框架资源
+- 重复调用无副作用；实例已关闭或同步启动失败时抛 `IllegalStateException` 并自动清理资源。
+- WebSocket 握手是异步进行的，`start()` 返回不代表 WS 已经连上。
 
-::: note 启动与连接状态
-WebSocket 连接握手异步执行，方法返回不表示连接已建立
-:::
-
-### close
+### `close()`
 
 ```java
 void close()
 ```
 
-关闭 HTTP 服务、平台连接、回调队列、聊天队列、即时与延迟调度器及计划调度器，注销框架指令监听器，重复调用不重复关闭
+关闭 HTTP 服务、平台连接、各类队列和调度器，并注销框架指令监听器。重复调用安全。
 
-已开始的计划任务不会被强制中断，进程共享线程通过 `ThreadManager.shutdown()` 单独关闭
+正在跑的计划任务不会被强行打断；全局共享线程池需要你在退出流程最后单独调用 `ThreadManager.shutdown()` 关闭。
 
-## 获取服务
+## 获取内置服务
 
-通过 `AtriProvider.getInstance()` 获取当前实例，未注册时抛出 `IllegalStateException`
+在项目任意位置调用 `AtriProvider.getInstance()` 获取当前实例（未初始化时会抛 `IllegalStateException`）：
 
 | 方法 | 返回类型 | 说明 |
 | --- | --- | --- |
 | `getSettings()` | `AtriSettings` | 当前框架配置 |
-| `reloadSettings()` | `void` | 从文件重载框架配置，失败时保留旧对象 |
-| `updateSettings(List<Map<String, Object>>)` | `void` | 保存指定配置项并更新内存配置 |
-| `getServer()` | `Javalin` | 共享 HTTP 实例，初始化后用于注册路由 |
-| `getScheduler()` | `Scheduler` | 当前 Provider 管理的即时、延迟与固定间隔调度器 |
-| `getTaskScheduler()` | `TaskScheduler` | 当前 Provider 管理的计划调度器 |
-| `getChatService()` | `ChatService` | QQ 聊天服务，仅 QQ 启用后可用 |
-| `getTokenManager()` | `TokenManager` | QQ 连接和聊天共用的令牌服务 |
-| `getAccessService()` | `AccessService` | 账号与权限查询 |
-| `getLogRecorder()` | `LogRecorder` | 记录与通知回调 |
-| `getBotCommand()` | `BotCommand` | 指令声明资源及业务策略 |
-| `getCommandService()` | `CommandService` | 当前 Provider 持有的指令注册、查询与分发服务 |
-| `getMaintenanceMessage()` | `ImageComponent` | 维护状态回复图片，默认 null |
+| `reloadSettings()` | `void` | 从 YAML 重载配置，失败时保留旧配置 |
+| `updateSettings(List<Map<String, Object>>)` | `void` | 局部更新配置文件并同步到内存 |
+| `getServer()` | `Javalin` | 内置 HTTP 服务实例，初始化后可注册业务路由 |
+| `getScheduler()` | `Scheduler` | 即时、延迟与固定间隔调度器 |
+| `getTaskScheduler()` | `TaskScheduler` | 按时间点触发的周期计划调度器 |
+| `getChatService()` | `ChatService` | QQ 聊天服务（仅启用 QQ 后可用） |
+| `getTokenManager()` | `TokenManager` | QQ 令牌管理器（仅启用 QQ 后可用） |
+| `getAccessService()` | `AccessService` | 账号与权限扩展点 |
+| `getLogRecorder()` | `LogRecorder` | 日志与审计回调扩展点 |
+| `getBotCommand()` | `BotCommand` | 指令资源与禁用策略扩展点 |
+| `getCommandService()` | `CommandService` | 指令注册、查询与分发服务 |
+| `getMaintenanceMessage()` | `ImageComponent` | 维护状态回复图片，默认 `null` |
 
-`getServer()`、`getChatService()`、`getTokenManager()` 在对应服务未初始化或关闭后抛出 `IllegalStateException`，`getScheduler()` 和 `getTaskScheduler()` 要求当前实例已注册且未关闭
+服务未初始化或 Provider 已关闭时，调用 `getServer()`、`getChatService()`、`getTokenManager()`、`getScheduler()`、`getTaskScheduler()` 会抛 `IllegalStateException`。
 
-`initialize()` 自动注册实例，常规接入无需调用 `setInstance(provider)`；后者仅注册服务引用，不创建或启动框架服务
+正常接入直接走 `initialize()` 即可，不需要手动调用 `setInstance(provider)`。
 
 ## 业务扩展
 
-基础服务由框架创建，运行服务只需覆盖业务相关方法
-
-下面的示例通过记录器接收运行通知，其余扩展沿用默认行为
+下面几个扩展点框架都给了空实现/安全默认值，你的项目用到哪块就重写哪块。
 
 ```java
 package example;
@@ -109,72 +95,62 @@ public final class ServiceProvider extends AtriProvider {
 }
 ```
 
-::: important 扩展对象的生命周期
-扩展对象应在 Provider 生命周期内复用，`getSettings()`、`getAccessService()`、`getLogRecorder()`、`getBotCommand()` 不得返回 null
+::: warning 注意复用实例
+`getSettings()`、`getAccessService()`、`getLogRecorder()`、`getBotCommand()` 必须返回非空对象，且应在整个 Provider 生命周期内复用同一个实例，不要每次调用都 `new`。
 :::
 
-### AccessService
+### AccessService（账号与权限）
 
-提供账号查询、权限判断和访问控制，默认不读取数据库、不授予权限、不保存状态
+用于把你的用户体系和权限表接进框架。默认实现不查库、所有权限返回 `false`。
 
-| 方法 | 返回类型 | 默认值 | 用途 |
+| 方法 | 返回类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `findByQqUserOpenId(openId)` | `AtriAccount` | null | 按 QQ 用户 OpenID 查询账号 |
-| `findByQqUserUin(uin)` | `AtriAccount` | null | 按 QQ 号码查询账号 |
-| `isAdmin(userId)` | `boolean` | false | 判断机器人管理权限 |
-| `hasPermission(userId, permission)` | `boolean` | false | 查询权限节点 |
-| `isBlocked(userId)` | `boolean` | false | 查询封禁状态 |
-| `isIgnored(userId)` | `boolean` | false | 查询忽略状态 |
-| `isGroupBlacklisted(groupId)` | `boolean` | false | 查询群黑名单 |
-| `getRole(userId)` | `UnifiedRole` | USER | 查询机器人账号角色 |
-| `allowProactiveMsg(groupId)` | `boolean` | false | 查询 QQ 群主动消息设置 |
-| `setAllowProactiveMsg(groupId, allowed)` | `void` | 不保存 | 更新主动消息设置 |
+| `findByQqUserOpenId(openId)` | `AtriAccount` | `null` | 按 QQ 用户 OpenID 查账号 |
+| `findByQqUserUin(uin)` | `AtriAccount` | `null` | 按 QQ 号查账号 |
+| `isAdmin(userId)` | `boolean` | `false` | 是否为机器人管理员 |
+| `hasPermission(userId, permission)` | `boolean` | `false` | 是否拥有指定权限节点 |
+| `isBlocked(userId)` | `boolean` | `false` | 是否被封禁 |
+| `isIgnored(userId)` | `boolean` | `false` | 是否被忽略 |
+| `isGroupBlacklisted(groupId)` | `boolean` | `false` | 群是否在黑名单中 |
+| `getRole(userId)` | `UnifiedRole` | `USER` | 查询机器人账号角色 |
+| `allowProactiveMsg(groupId)` | `boolean` | `false` | 该 QQ 群是否允许主动消息 |
+| `setAllowProactiveMsg(groupId, allowed)` | `void` | 空操作 | 更新群主动消息开关 |
 
-`userId` 使用调用平台的标识：QQ 群聊 / C2C 使用用户 OpenID，Napcat 使用 QQ 号码，频道权限查询使用统一用户标识，可能为 null
+`userId` 按来源平台传入：QQ 群/私聊是用户 OpenID，Napcat 是 QQ 号，频道是统一用户标识（可能为 `null`）。机器人权限与 QQ 群主/管理员身份互不影响。
 
-机器人管理权限与平台群主、管理员角色分别判断，账号绑定和权限缓存由运行服务实现
+### LogRecorder（日志、统计与链路追踪）
 
-### LogRecorder
-
-接收接口请求、平台事件、发送记录和运行通知，默认回调不执行操作
+用于接收框架发出的请求、事件、发送记录、告警和指令耗时报告。默认全部空实现，详见 [LogRecorder 源码](https://github.com/Atri-DevTeam/AtriBot/blob/2e7af1319c8d54012c6c036c7bab18c0bcfb1031/atri-core/src/main/java/top/yzljc/atricore/core/LogRecorder.java)。
 
 | 方法 | 用途 |
 | --- | --- |
-| `recordSend` | 记录请求，返回运行服务生成的关联标识，默认 null |
-| `recordResponse` | 记录接口响应 |
-| `recordError` | 记录接口调用或响应处理错误 |
-| `recordEvent` | 记录 QQ 原始事件 |
-| `recordSentGroupMessage` | 记录成功发送的 QQ 群消息 |
-| `recordSentC2CMessage` | 记录成功发送的 QQ 私聊消息 |
-| `napcatPacket` | 接收 Napcat 上报内容 |
-| `qqEventDispatched` | 接收 QQ 事件分发后的数据 |
-| `callGroupMessageSend`、`callPrivateMessageSend` | 统计 Napcat 发送调用 |
-| `callRecallMessage` | 统计 Napcat 撤回调用 |
-| `callCommandExecuted` | 统计平台消息进入指令分发 |
-| `alert` | 接收框架运行通知 |
-| `recordLastMsg` | 最近消息标识扩展点，当前 core 未调用 |
-| `isMessageTraceEnabled` | 按指令发送者及主指令名决定是否计时，默认 false |
-| `recordMessageTrace` | 接收完成的消息链路报告 |
+| `recordSend` | 记录发出的 HTTP 请求，可返回一个业务自定义关联 ID（默认 `null`） |
+| `recordResponse` / `recordError` | 记录接口响应或报错 |
+| `recordEvent` / `qqEventDispatched` | 记录 QQ 原始上报事件 / 事件分发结果 |
+| `recordSentGroupMessage` / `recordSentC2CMessage` | 记录成功发出的 QQ 群聊 / 私聊消息 |
+| `napcatPacket` | 接收 Napcat 原始上报包 |
+| `callGroupMessageSend` / `callPrivateMessageSend` / `callRecallMessage` | 统计 Napcat 发送与撤回调用（在请求发出前计数） |
+| `callCommandExecuted` | 统计进入指令分发的次数 |
+| `alert` | 接收框架运行告警 |
+| `recordLastMsg` | 预留扩展点，当前框架未调用 |
+| `isMessageTraceEnabled` | 决定本次指令是否开启耗时链路追踪，默认 `false` |
+| `recordMessageTrace` | 接收完整的指令耗时追踪报告 |
 
-回调同步执行，可能并发调用，实现需保证线程安全并处理存储异常
+::: warning 回调都是同步且并发调用的
+`LogRecorder` 实现必须保证线程安全、自己吞掉写库异常，且不要在回调里做重耗时操作阻塞主流程。请求回调里的 `traceId` 来自你自己在 `recordSend()` 返回的值，和 QQ 响应里的 `trace_id` 不是一回事。
+:::
 
-请求回调中的 `traceId` 来自 `recordSend()`，与 QQ 响应的 `trace_id` 无关
+**关于指令链路追踪（MessageTrace）**：
 
-链路计时从指令分发开始，等待通过 `ThreadManager` 和 `RateLimitedTaskQueue` 提交的关联任务结束后交付报告，包含排队和共享 HTTP 请求耗时，不展开远端服务内部过程
+- 启用后，框架会从指令分发开始计时，自动跟踪经由 `ThreadManager` 和 `RateLimitedTaskQueue` 提交的子任务（包括排队和 HTTP 请求耗时），等关联任务全部结束后回调 `recordMessageTrace`。
+- 报告不记录消息正文、请求体或密钥，单次最多记 48 个环节和 8 条附加信息。
+- 如果你在指令里开了自建线程或第三方线程池，想把耗时也算进链路，用 `MessageTrace.capture()` 包装任务（任务被取消或拒绝时调 `Task.cancel()`）；反之，不想被计入当前链路的后台任务用 `MessageTrace.detached()` 提交。
 
-报告不保存指令正文、请求体或凭据，每次最多保留 48 个环节和 8 项附加信息。未启用时不创建计时上下文，报告接收回调在计时上下文之外执行，不应阻塞调用线程
+### BotCommand（指令配置与策略）
 
-自建线程或其他执行器不会自动传递计时上下文，需要通过 `MessageTrace.capture()` 包装任务；取消或拒绝尚未执行的包装任务时调用 `Task.cancel()` 释放关联。独立后台工作可通过 `MessageTrace.detached()` 提交，使其不计入消息链路
-
-Napcat 调用计数在请求前触发，指令分发计数也不表示业务执行成功，具体参数见 [LogRecorder](https://github.com/Atri-DevTeam/AtriBot/blob/374f125c76234cfaaea0e5b547dceb0855a24cbf/atri-core/src/main/java/top/yzljc/atricore/core/LogRecorder.java)
-
-### BotCommand
-
-| 方法 | 返回类型 | 默认值 | 用途 |
+| 方法 | 返回类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `commandResource()` | `String` | `atribot.yml` | 指令声明资源路径 |
-| `unknownCommandMessage()` | `String` | `未知指令` | 未知指令提示 |
-| `disabledReason(commandName, groupId)` | `Optional<String>` | empty | QQ 群内指令禁用原因 |
-| `isAdditionalCommand(content)` | `boolean` | false | 补充 `QQMessage.isCommand()` 判断 |
-
-禁用原因非空时发送该文本并结束分发，`isAdditionalCommand()` 只影响判断，无前缀指令仍需通过 `prefixless-aliases` 注册
+| `commandResource()` | `String` | `atribot.yml` | 指令声明文件在 classpath 中的路径 |
+| `unknownCommandMessage()` | `String` | `未知指令` | 未知指令时的默认回复 |
+| `disabledReason(commandName, groupId)` | `Optional<String>` | `Optional.empty()` | 返回非空时，直接回复该原因并拦截指令 |
+| `isAdditionalCommand(content)` | `boolean` | `false` | 扩展 `QQMessage.isCommand()` 的识别范围（不影响实际触发，无前缀触发仍需配置 `prefixless-aliases`） |
