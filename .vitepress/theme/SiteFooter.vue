@@ -3,6 +3,7 @@ import { useSidebar } from 'vitepress/theme'
 import FooterSignature from './FooterSignature.vue'
 
 const { hasSidebar } = useSidebar()
+const currentYear = new Date().getFullYear()
 </script>
 
 <template>
@@ -69,7 +70,7 @@ const { hasSidebar } = useSidebar()
         <div class="atri-footer-col atri-footer-intro">
           <h3 class="atri-footer-heading">关于本站</h3>
           <p class="atri-footer-about">
-            站点内所有内容均为作者本人进行技术学习使用，文档内容来自个人 Minecraft 服务器与其他项目
+            © 2020–{{ currentYear }} YZ_Ljc_. All rights reserved.
           </p>
           <div class="atri-footer-details">
             <div class="atri-footer-beian">
