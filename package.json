@@ -1,0 +1,27 @@
+{
+  "name": "atri-website-content",
+  "version": "1.0.0",
+  "description": "欢迎查阅本项目文档。本页面旨在介绍和提供本人所制作项目的详细使用说明与技术文档",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "docs:dev": "vitepress dev",
+    "docs:build": "vitepress build",
+    "docs:preview": "vitepress preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Atri-DevTeam/Atri-Website-Content.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Atri-DevTeam/Atri-Website-Content/issues"
+  },
+  "homepage": "https://github.com/Atri-DevTeam/Atri-Website-Content#readme",
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  }
+}

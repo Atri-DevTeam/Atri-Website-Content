@@ -1,0 +1,71 @@
+name: Build and Deploy VitePress Docs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vitepress-docs
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build VitePress site
+        run: npm run docs:build
+
+      - name: Deploy dist via SSH rsync
+        env:
+          SSH_KEY: ${{ secrets.DOCS_SSH_KEY }}
+          SSH_HOST: ${{ secrets.DOCS_SERVER_HOST }}
+          SSH_PORT: ${{ secrets.DOCS_SSH_PORT }}
+          SSH_USER: ${{ secrets.DOCS_SERVER_USER }}
+          REMOTE_TARGET: ${{ secrets.DOCS_SERVER_TARGET }}
+        run: |
+          set -euo pipefail
+
+          PORT="${SSH_PORT:-22}"
+          TARGET="${REMOTE_TARGET%/}"
+
+          if [ -z "$SSH_KEY" ] || [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$TARGET" ]; then
+            echo "缺少必需的 Secrets：DOCS_SSH_KEY / DOCS_SERVER_HOST / DOCS_SERVER_USER / DOCS_SERVER_TARGET"
+            exit 1
+          fi
+
+          if [ "$TARGET" = "/" ] || [ "$TARGET" = "." ]; then
+            echo "DOCS_SERVER_TARGET 不能是根目录"
+            exit 1
+          fi
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          SSH_OPTS="-i ~/.ssh/deploy_key -p ${PORT} -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+
+          ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "mkdir -p '${TARGET}'"
+
+          rsync -avz --delete \
+            -e "ssh $SSH_OPTS" \
+            .vitepress/dist/ \
+            "${SSH_USER}@${SSH_HOST}:${TARGET}/"
+
+          rm -f ~/.ssh/deploy_key

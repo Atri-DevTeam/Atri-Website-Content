@@ -1,0 +1,129 @@
+/* Brand palette matching YZ_Ljc_ / Atri main site */
+:root {
+  --vp-c-brand-1: #7b66a8;
+  --vp-c-brand-2: #685496;
+  --vp-c-brand-3: #8871a3;
+  --vp-c-brand-soft: rgba(136, 113, 163, 0.14);
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #9b70d2 15%, #548fda 75%, #3dabae 100%);
+  --vp-home-hero-image-background-image: linear-gradient(135deg, rgba(196, 181, 253, 0.35), rgba(147, 197, 253, 0.3));
+  --vp-home-hero-image-filter: blur(52px);
+
+  /* NapCatDoc 7 custom containers (light) */
+  --atri-block-info: #8a8f98;
+  --atri-block-info-bg: #f6f7f9;
+  --atri-block-tip: #1b8a4b;
+  --atri-block-tip-bg: #ebf7ef;
+  --atri-block-warning: #c88a04;
+  --atri-block-warning-bg: #fff8e6;
+  --atri-block-danger: #d9383e;
+  --atri-block-danger-bg: #ffecef;
+  --atri-block-note: #2e8eb0;
+  --atri-block-note-bg: #edf8fc;
+  --atri-block-important: #8b5cf6;
+  --atri-block-important-bg: #f3eeff;
+  --atri-block-caution: #e11d48;
+  --atri-block-caution-bg: #fff0f3;
+}
+
+.dark {
+  --vp-c-brand-1: #bfa4db;
+  --vp-c-brand-2: #ccb5e4;
+  --vp-c-brand-3: #9e84bd;
+  --vp-c-brand-soft: rgba(191, 164, 219, 0.16);
+
+  --vp-home-hero-name-background: linear-gradient(120deg, #e0b3d8 10%, #bea8ef 45%, #8ec2ef 100%);
+
+  /* NapCatDoc 7 custom containers (dark) */
+  --atri-block-info: #b4b9c2;
+  --atri-block-info-bg: rgba(255, 255, 255, 0.06);
+  --atri-block-tip: #4ade80;
+  --atri-block-tip-bg: rgba(22, 163, 74, 0.14);
+  --atri-block-warning: #fbbf24;
+  --atri-block-warning-bg: rgba(217, 119, 6, 0.16);
+  --atri-block-danger: #f87171;
+  --atri-block-danger-bg: rgba(220, 38, 38, 0.16);
+  --atri-block-note: #5cc4e4;
+  --atri-block-note-bg: rgba(56, 189, 248, 0.14);
+  --atri-block-important: #c084fc;
+  --atri-block-important-bg: rgba(168, 85, 247, 0.16);
+  --atri-block-caution: #fb7185;
+  --atri-block-caution-bg: rgba(244, 63, 94, 0.15);
+}
+
+/* Rounded brand avatar in navbar */
+.VPNavBarTitle .logo {
+  border-radius: 50%;
+}
+
+/* Unified 7-color custom blocks */
+.vp-doc .custom-block {
+  border: none;
+  border-left-width: 4px;
+  border-left-style: solid;
+  border-radius: 8px;
+}
+
+.vp-doc .custom-block.info {
+  background-color: var(--atri-block-info-bg);
+  border-left-color: var(--atri-block-info);
+}
+.vp-doc .custom-block.info .custom-block-title {
+  color: var(--atri-block-info);
+}
+
+.vp-doc .custom-block.tip {
+  background-color: var(--atri-block-tip-bg);
+  border-left-color: var(--atri-block-tip);
+}
+.vp-doc .custom-block.tip .custom-block-title {
+  color: var(--atri-block-tip);
+}
+
+.vp-doc .custom-block.warning {
+  background-color: var(--atri-block-warning-bg);
+  border-left-color: var(--atri-block-warning);
+}
+.vp-doc .custom-block.warning .custom-block-title {
+  color: var(--atri-block-warning);
+}
+
+.vp-doc .custom-block.danger {
+  background-color: var(--atri-block-danger-bg);
+  border-left-color: var(--atri-block-danger);
+}
+.vp-doc .custom-block.danger .custom-block-title {
+  color: var(--atri-block-danger);
+}
+
+.vp-doc .custom-block.note {
+  background-color: var(--atri-block-note-bg);
+  border-left-color: var(--atri-block-note);
+}
+.vp-doc .custom-block.note .custom-block-title {
+  color: var(--atri-block-note);
+}
+
+.vp-doc .custom-block.important {
+  background-color: var(--atri-block-important-bg);
+  border-left-color: var(--atri-block-important);
+}
+.vp-doc .custom-block.important .custom-block-title {
+  color: var(--atri-block-important);
+}
+
+.vp-doc .custom-block.caution {
+  background-color: var(--atri-block-caution-bg);
+  border-left-color: var(--atri-block-caution);
+}
+.vp-doc .custom-block.caution .custom-block-title {
+  color: var(--atri-block-caution);
+}
+
+@media (min-width: 1080px) {
+  .dark .atri-footer-mascot {
+    opacity: 0.72;
+    filter: saturate(0.72) brightness(0.92);
+  }
+}
