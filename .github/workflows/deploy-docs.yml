@@ -58,14 +58,16 @@ jobs:
           chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          trap 'rm -f ~/.ssh/deploy_key' EXIT
 
           SSH_OPTS="-i ~/.ssh/deploy_key -p ${PORT} -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
 
           ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "mkdir -p '${TARGET}'"
 
           rsync -avz --delete \
+            --exclude='.user.ini' \
+            --exclude='.well-known/' \
+            --exclude='.htaccess' \
             -e "ssh $SSH_OPTS" \
             .vitepress/dist/ \
             "${SSH_USER}@${SSH_HOST}:${TARGET}/"
-
-          rm -f ~/.ssh/deploy_key
