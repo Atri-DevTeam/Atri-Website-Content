@@ -73,12 +73,62 @@ const CUSTOM_EXTRA_CONTAINERS: Record<string, string> = {
 }
 
 function registerCustomContainers(md: any) {
-  // Normalize `:::warning Title` (without space after `:::`) -> `::: warning Title`
+  // Normalize `:::warning Title` (without space) and ensure blank lines around
+  // container fences outside code blocks so markdown-it always parses them cleanly.
   md.core.ruler.before('block', 'normalize-colon-containers', (state: any) => {
-    state.src = state.src.replace(
-      /^(\s*:{3,})(info|tip|warning|danger|details|note|important|caution)(?=\s|$)/gm,
-      '$1 $2',
-    )
+    const lines = state.src.split(/\r?\n/)
+    const out: string[] = []
+    let codeFence: string | null = null
+    let containerDepth = 0
+    let needBlankAfter = false
+
+    const openRe = /^(\s*)(:{3,})\s*(info|tip|warning|danger|details|note|important|caution)(?=\s|$)(.*)$/
+    const closeRe = /^(\s*)(:{3,})\s*$/
+
+    for (const line of lines) {
+      if (needBlankAfter) {
+        if (line.trim() !== '') out.push('')
+        needBlankAfter = false
+      }
+
+      const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/)
+      if (fenceMatch) {
+        const marker = fenceMatch[1]
+        if (!codeFence) {
+          codeFence = marker
+        } else if (marker[0] === codeFence[0] && marker.length >= codeFence.length) {
+          codeFence = null
+        }
+        out.push(line)
+        continue
+      }
+
+      if (codeFence) {
+        out.push(line)
+        continue
+      }
+
+      const openMatch = line.match(openRe)
+      if (openMatch) {
+        if (out.length > 0 && out[out.length - 1].trim() !== '') {
+          out.push('')
+        }
+        out.push(`${openMatch[1]}${openMatch[2]} ${openMatch[3]}${openMatch[4]}`)
+        containerDepth++
+        continue
+      }
+
+      if (containerDepth > 0 && closeRe.test(line)) {
+        out.push(line)
+        containerDepth--
+        needBlankAfter = true
+        continue
+      }
+
+      out.push(line)
+    }
+
+    state.src = out.join('\n')
   })
 
   // Support extra containers (`note`, `important`, `caution`) in addition to VitePress built-ins
@@ -133,7 +183,7 @@ function registerCustomContainers(md: any) {
     state.lineMax = oldLineMax
     state.line = foundClose ? nextLine + 1 : nextLine
     return true
-  })
+  }, { alt: ['paragraph', 'reference', 'blockquote', 'list'] })
 }
 
 const minecraftAndOtherSidebar: DefaultTheme.SidebarItem[] = [
@@ -186,7 +236,7 @@ export default defineConfig({
 
     nav: [
       { text: '首页', link: '/' },
-      { text: 'Minecraft', link: '/Minecraft/项目概述', activeMatch: '^/Minecraft/' },
+      { text: 'Minecraft', link: '/Minecraft/Hypixel Ban服', activeMatch: '^/Minecraft/' },
       { text: '亚托莉机器人SDK', link: '/亚托莉喵/介绍', activeMatch: '^/亚托莉喵/' },
       { text: '编辑说明', link: '/其余内容/页面编辑说明', activeMatch: '^/其余内容/' },
       { text: '返回主站', link: 'https://yzljc.top/' },

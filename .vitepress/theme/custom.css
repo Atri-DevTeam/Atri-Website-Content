@@ -57,6 +57,16 @@
   border-radius: 50%;
 }
 
+/* Click-to-zoom hint for document images */
+.vp-doc img:not(.no-zoom) {
+  cursor: zoom-in;
+  border-radius: 6px;
+}
+
+.vp-doc a img {
+  cursor: pointer;
+}
+
 /* Unified 7-color custom blocks */
 .vp-doc .custom-block {
   border: none;

@@ -4,7 +4,7 @@
 
 ### 📖 页面导航
 
-- [Minecraft 服务器](./Minecraft/项目概述.md)
+- [Minecraft 服务器](Minecraft/Hypixel Ban服.md)
 
 ---
 

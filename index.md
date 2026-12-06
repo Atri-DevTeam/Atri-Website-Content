@@ -14,7 +14,7 @@ hero:
       link: /亚托莉喵/介绍
     - theme: alt
       text: Minecraft 服务器
-      link: /Minecraft/项目概述
+      link: /Minecraft/Hypixel Ban服
     - theme: alt
       text: 返回主站
       link: https://yzljc.top/
@@ -26,7 +26,7 @@ features:
     linkText: 阅读框架文档
   - title: Minecraft 服务器
     details: YZ_Ljc_ Network（mc.yzljc.top）项目历史、高版本特效开发方向与服务器相关信息。
-    link: /Minecraft/项目概述
+    link: /Minecraft/Hypixel Ban服
     linkText: 查看项目概述
   - title: Hypixel 处罚机制解析
     details: 系统整理 Hypixel 封禁、安全警报、竞技类处罚、Skyblock 处罚与工单申诉流程。

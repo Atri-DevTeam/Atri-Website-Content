@@ -2,12 +2,13 @@ import DefaultTheme from 'vitepress/theme'
 import { h } from 'vue'
 import type { Theme } from 'vitepress'
 import SiteFooter from './SiteFooter.vue'
+import ImageLightbox from './ImageLightbox.vue'
 import './custom.css'
 
 export default {
   extends: DefaultTheme,
   Layout: () =>
     h(DefaultTheme.Layout, null, {
-      'layout-bottom': () => h(SiteFooter),
+      'layout-bottom': () => [h(SiteFooter), h(ImageLightbox)],
     }),
 } satisfies Theme
